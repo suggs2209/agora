@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Agora · Marketplace Scanner</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <img src="{{ url_for('static', filename='logo.png') }}" alt="Agora" class="logo">
+    <div>
+      <p class="sub">Craigslist scanner &middot; prototype build</p>
+    </div>
+    <span class="radar" aria-hidden="true"><span class="radar-sweep"></span></span>
+  </div>
+  <div class="scan-status">
+    <span class="dot" id="scan-dot"></span>
+    <span id="scan-text">scanning every 2 min</span>
+    <button id="scan-now-btn" class="btn-ghost">scan now</button>
+  </div>
+</header>
+
+<main class="layout">
+
+  <section class="panel">
+    <h2>Saved searches</h2>
+
+    <form class="search-form" method="POST" action="{{ url_for('create_search') }}">
+      <div class="field">
+        <label for="name">Name</label>
+        <input id="name" name="name" placeholder="e.g. Cheap road bikes" required>
+      </div>
+      <div class="field">
+        <label for="city">Craigslist city</label>
+        <input id="city" name="city" placeholder="e.g. newyork, sfbay, losangeles" required>
+      </div>
+      <div class="field">
+        <label for="keywords">Keywords (any match)</label>
+        <input id="keywords" name="keywords" placeholder="road bike, gravel bike" required>
+      </div>
+      <div class="field">
+        <label for="exclude_keywords">Exclude keywords</label>
+        <input id="exclude_keywords" name="exclude_keywords" placeholder="kids, frame only">
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label for="min_price">Min price</label>
+          <input id="min_price" name="min_price" type="number" placeholder="0">
+        </div>
+        <div class="field">
+          <label for="max_price">Max price</label>
+          <input id="max_price" name="max_price" type="number" placeholder="500">
+        </div>
+      </div>
+      <button type="submit" class="btn-primary">Add saved search</button>
+    </form>
+
+    <ul class="search-list">
+      {% for s in searches %}
+      <li class="search-item {{ 'active' if s.active else 'paused' }}">
+        <div class="search-item-main">
+          <strong>{{ s.name }}</strong>
+          <span class="meta">{{ s.city }}.craigslist.org &middot; "{{ s.keywords }}"{% if s.exclude_keywords %} &middot; excluding "{{ s.exclude_keywords }}"{% endif %}
+            {% if s.min_price or s.max_price %} &middot; ${{ s.min_price or 0 }}–${{ s.max_price or '∞' }}{% endif %}
+          </span>
+        </div>
+        <div class="search-item-actions">
+          <form method="POST" action="{{ url_for('toggle_search', search_id=s.id) }}">
+            <input type="hidden" name="active" value="{{ 0 if s.active else 1 }}">
+            <button class="btn-ghost small" type="submit">{{ 'pause' if s.active else 'resume' }}</button>
+          </form>
+          <form method="POST" action="{{ url_for('remove_search', search_id=s.id) }}" onsubmit="return confirm('Delete this saved search?');">
+            <button class="btn-ghost small danger" type="submit">delete</button>
+          </form>
+        </div>
+      </li>
+      {% else %}
+      <li class="empty">No saved searches yet — add one above to start scanning.</li>
+      {% endfor %}
+    </ul>
+  </section>
+
+  <section class="panel">
+    <h2>Live alerts</h2>
+    <ul class="alert-feed" id="alert-feed">
+      {% for a in alerts %}
+      <li class="alert-item">
+        <div class="alert-top">
+          <span class="search-tag">{{ a.search_name }}</span>
+          <span class="time">{{ a.sent_at }}</span>
+        </div>
+        <a class="alert-title" href="{{ a.url }}" target="_blank" rel="noopener">{{ a.title }}</a>
+        <div class="alert-bottom">
+          <span class="price">{{ '$' + a.price|string if a.price is not none else 'price n/a' }}</span>
+          <span class="loc">{{ a.location or '' }}</span>
+        </div>
+      </li>
+      {% else %}
+      <li class="empty">No matches yet. Alerts will appear here the moment a saved search finds something.</li>
+      {% endfor %}
+    </ul>
+  </section>
+
+</main>
+
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>
